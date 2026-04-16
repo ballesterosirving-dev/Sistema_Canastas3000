@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=0.85, maximum-scale=1.0, user-scalable=yes">
+    <title>Comando Central | Operativo Tultepec</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0A192F; --secondary: #112240; --accent: #64FFDA;
+            --bg-light: #f4f7f9; --text-dark: #2d3748; --border-color: #e2e8f0;
+        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-light); color: var(--text-dark); margin: 0; padding: 15px 2%; }
+
+        /* Loader y Mensajes de Error */
+        #loader { text-align: center; padding: 100px 20px; background: white; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .spinner { border: 4px solid rgba(0,0,0,0.1); border-left-color: var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 15px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #app-content { display: none; }
+
+        /* Header */
+        .dashboard-header { background: linear-gradient(135deg, var(--primary) 0%, #1a365d 100%); color: white; padding: 15px 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;}
+        .header-titles h1 { margin: 0; font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;}
+        .cloud-badge { background: var(--accent); color: var(--primary); font-size: 10px; padding: 3px 8px; border-radius: 12px; font-weight: 800; text-transform: uppercase; }
+        .header-titles p { margin: 5px 0 0 0; color: #cbd5e0; font-size: 12px; }
+        
+        .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn { padding: 8px 12px; border-radius: 6px; font-size: 11px; font-weight: 800; border: none; cursor: pointer; transition: transform 0.2s; color: white; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0,0,0,0.2);}
+        .btn-reset { background-color: #e74c3c; }
+        .btn-export { background-color: #27ae60; }
+        .btn-pdf { background-color: #8e44ad; }
+
+        /* Filtros */
+        .filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); width: 100%; margin-top: 10px; box-sizing: border-box;}
+        .filter-group { display: flex; flex-direction: column; }
+        .filter-group label { font-size: 10px; text-transform: uppercase; margin-bottom: 4px; color: var(--accent); font-weight: 600; }
+        .filter-group select { background: white; border: none; padding: 6px 8px; border-radius: 4px; font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; color: var(--primary); outline: none; cursor: pointer; }
+
+        /* Tracker */
+        .tracker-wrapper { background: white; padding: 15px 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 15px; border-left: 5px solid #27ae60; }
+        .tracker-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap;}
+        .tracker-header h3 { margin: 0; font-size: 13px; color: var(--primary); text-transform: uppercase; font-weight: 800; }
+        .tracker-stats { font-size: 13px; font-weight: 800; color: #27ae60; }
+        .progress-bg { width: 100%; height: 16px; background: #e2e8f0; border-radius: 8px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #2ecc71, #27ae60); width: 0%; transition: width 0.5s; display: flex; align-items: center; justify-content: center; color: white; font-size: 10px; font-weight: bold; }
+
+        /* Cuadrícula Planeación */
+        .planning-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; margin-bottom: 15px; }
+        @media (max-width: 900px) { .planning-grid { grid-template-columns: 1fr; } }
+
+        .timeline-wrapper, .locations-wrapper { background: white; padding: 12px 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; flex-direction: column; }
+        .timeline-wrapper { border-left: 5px solid #f39c12; }
+        .locations-wrapper { border-left: 5px solid #3182ce; }
+        .timeline-wrapper h3, .locations-wrapper h3 { margin: 0 0 10px 0; font-size: 12px; color: var(--primary); text-transform: uppercase; font-weight: 800; }
+        
+        .timeline-container { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; flex-grow: 1; }
+        .timeline-card { background: var(--bg-light); border: 1px solid var(--border-color); border-radius: 8px; min-width: 110px; padding: 8px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+        .timeline-card .day { font-size: 9px; font-weight: 800; color: #718096; text-transform: uppercase; }
+        .timeline-card .date { font-size: 12px; font-weight: 800; color: var(--primary); }
+        .timeline-card .apoyos { font-size: 10px; font-weight: 800; color: #27ae60; background: #e6f6ec; padding: 2px 6px; border-radius: 4px; display: inline-block; margin: 0 auto; }
+        
+        .locations-list { list-style: none; padding: 0; margin: 0; max-height: 90px; overflow-y: auto; }
+        .location-item { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; color: #4a5568; padding: 6px 0; border-bottom: 1px dashed var(--border-color); }
+        .location-item:last-child { border-bottom: none; }
+
+        /* KPIs */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .kpi-card { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 4px solid var(--primary); display: flex; flex-direction: column; }
+        .kpi-card h3 { margin: 0; font-size: 10px; color: #718096; text-transform: uppercase; }
+        .kpi-card .value { font-size: 22px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-card .subtitle { font-size: 10px; font-weight: 600; }
+
+        /* Tabla Responsiva Avanzada */
+        .card-section { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 15px;}
+        .section-title { color: var(--primary); font-size: 14px; font-weight: 800; margin: 0 0 12px 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap:10px;}
+        .section-title::before { content: ''; display: inline-block; width: 6px; height: 14px; background: var(--accent); margin-right: 8px; border-radius: 2px; }
+        
+        .table-responsive { overflow-x: auto; border-radius: 6px; border: 1px solid var(--border-color); }
+        table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+        th { background-color: var(--primary); color: white; padding: 8px 6px; font-size: 10px; text-transform: uppercase; text-align: center; position: sticky; top: 0; z-index: 10; }
+        td { padding: 8px 6px; text-align: center; font-size: 11px; border-bottom: 1px solid var(--border-color); color: #4a5568; background: white; }
+        tr:hover td { background-color: #ebf8ff; }
+        
+        .chk-entrega { width: 16px; height: 16px; cursor: pointer; accent-color: #27ae60; }
+        .badge { padding: 3px 6px; border-radius: 10px; font-size: 9px; font-weight: 800; color: #ffffff !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: inline-block;}
+        .b-mantener { background-color: #3498db; } .b-movilizar { background-color: #e74c3c; } .b-persuadir { background-color: #f39c12; }
+        .nse-alta { color: #e74c3c; font-weight: 800; } .nse-media { color: #f39c12; font-weight: 800; } .nse-baja { color: #27ae60; font-weight: 800; }
+        .asig-val { font-size: 12px; font-weight: 800; color: var(--primary); background: #e2e8f0; padding: 2px 6px; border-radius: 4px; }
+        .date-val { font-weight: 800; color: #e67e22; }
+
+        @media screen and (max-width: 800px) {
+            table { border: 0; min-width: 100%; }
+            table thead { display: none; }
+            table tr { display: block; margin-bottom: 15px; border: 2px solid var(--border-color); border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+            table td { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; text-align: right; padding: 10px; font-size: 12px; }
+            table td::before { content: attr(data-label); font-weight: 800; color: var(--primary); text-transform: uppercase; font-size: 10px; text-align: left; flex-basis: 40%; }
+            table td:last-child { border-bottom: 0; }
+        }
+
+        /* Segmentos */
+        .segment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .segment-card { background: var(--bg-light); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; }
+        .segment-card h4 { margin: 0 0 10px 0; font-size: 11px; color: var(--primary); text-transform: uppercase; border-bottom: 2px solid var(--border-color); padding-bottom: 5px; }
+        .segment-list { list-style: none; padding: 0; margin: 0; max-height: 150px; overflow-y: auto; }
+        .segment-item { display: flex; justify-content: space-between; align-items: center; font-size: 11px; padding: 5px 0; border-bottom: 1px dashed #e2e8f0; }
+        .segment-item:last-child { border-bottom: none; }
+        .seg-key { font-weight: 800; color: #4a5568; line-height: 1.3; }
+        .seg-val { font-weight: 800; color: var(--primary); background: white; padding: 2px 6px; border-radius: 4px; border: 1px solid #e2e8f0; margin-left: 5px;}
+        
+        /* SCROLLBARS */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 4px; }
+
+        /* ---------------------------------------------------
+           MOTOR DE IMPRESIÓN NATIVO (EL PDF QUE FUNCIONA)
+           --------------------------------------------------- */
+        @media print {
+            @page { size: legal landscape; margin: 10mm; }
+            body { 
+                background: white !important; 
+                padding: 0 !important; 
+                -webkit-print-color-adjust: exact !important; 
+                print-color-adjust: exact !important; 
+            }
+            #no-print-filters, .action-buttons, #loader, .check-container { display: none !important; }
+            .dashboard-header { margin-bottom: 10px !important; padding: 10px !important; }
+            .tracker-wrapper, .card-section { box-shadow: none !important; border: 1px solid #e2e8f0 !important; margin-bottom: 10px !important; page-break-inside: avoid; }
+            .table-responsive { overflow: visible !important; max-height: none !important; border: none !important; }
+            table { width: 100% !important; min-width: auto !important; table-layout: auto !important; }
+            th, td { font-size: 9px !important; padding: 4px 2px !important; white-space: normal !important; word-break: normal !important; }
+            tr { page-break-inside: avoid !important; }
+            .kpi-grid { display: flex !important; flex-wrap: nowrap !important; }
+            .kpi-card { flex: 1 !important; margin: 0 5px !important; box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+            .segment-list { max-height: none !important; overflow: visible !important; }
+            .timeline-container { flex-wrap: wrap !important; overflow: visible !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <h2 style="color: var(--primary); margin: 0;">Sincronizando con Google Sheets...</h2>
+        <p style="color: #718096; font-size: 14px;">Conectando Base de Datos. Por favor espera...</p>
+    </div>
+
+    <div id="app-content">
+        <div class="dashboard-header" id="main-header">
+            <div class="header-titles">
+                <h1>MACRO-OPERATIVO TULTEPEC <span class="cloud-badge">☁️ Conectado (En Vivo)</span></h1>
+                <p>Centro de Comando Dinámico | Formato Responsivo Multi-Dispositivo</p>
+            </div>
+            <div class="action-buttons">
+                <button class="btn btn-reset" onclick="resetFiltros()">↺ Limpiar Filtros</button>
+                <button class="btn btn-export" onclick="exportarCSV()">📥 Bajar Excel</button>
+                <button class="btn btn-pdf" onclick="window.print()">📄 Generar Tarjeta (PDF)</button>
+            </div>
+            
+            <div class="filters-grid" id="no-print-filters">
+                <div class="filter-group">
+                    <label>Fase de Entrega</label>
+                    <select id="fFase" onchange="actualizarFechasYRenderizar()">
+                        <option value="Todas" selected>Todas las Etapas (Anual)</option>
+                        <option value="1">Etapa 1 (Mayo) - Escalonada</option>
+                        <option value="2">Etapa 2 (Julio) - Un Fin de Semana</option>
+                        <option value="3">Etapa 3 (Septiembre) - Un Fin de Semana</option>
+                    </select>
+                </div>
+                <div class="filter-group"><label>Fecha Exacta</label><select id="fFecha" onchange="renderDashboard()"><option value="Todas">Todas</option></select></div>
+                <div class="filter-group"><label>Sector Operativo</label><select id="fSector" onchange="renderDashboard()"><option value="Todas">Todos</option></select></div>
+                <div class="filter-group"><label>Estrategia Táctica</label><select id="fEst" onchange="renderDashboard()"><option value="Todas">Todas</option></select></div>
+                <div class="filter-group"><label>Sección Electoral</label><select id="fSec" onchange="renderDashboard()"><option value="Todas">Todas</option></select></div>
+                <div class="filter-group"><label>Referente Territorial</label><select id="fRef" onchange="renderDashboard()"><option value="Todas">Todos</option></select></div>
+            </div>
+        </div>
+
+        <div class="tracker-wrapper">
+            <div class="tracker-header">
+                <h3>✅ Avance de Entrega en Campo</h3>
+                <div class="tracker-stats" id="progress-text">0 / 0 Apoyos (0%)</div>
+            </div>
+            <div class="progress-bg"><div class="progress-fill" id="progress-fill">0%</div></div>
+        </div>
+
+        <div class="planning-grid">
+            <div class="timeline-wrapper">
+                <h3>📅 Cronograma de Ejecución</h3>
+                <div class="timeline-container" id="timelineContainer"></div>
+            </div>
+            <div class="locations-wrapper">
+                <h3>📍 Macro-Puntos Activos</h3>
+                <ul class="locations-list" id="locationsList"></ul>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card" style="border-color: #3182ce;"><h3>Apoyos del Filtro</h3><p class="value" id="kpi-total">0</p><span class="subtitle" style="color: #3182ce;" id="kpi-meta">-</span></div>
+            <div class="kpi-card" style="border-color: #ed8936;"><h3>Población Potencial</h3><p class="value" id="kpi-poblacion">0</p><span class="subtitle" style="color: #ed8936;">Habitantes en Zona</span></div>
+            <div class="kpi-card" style="border-color: #805ad5;"><h3>Zonas Activas</h3><p class="value"><span id="kpi-sectores">0</span> <span style="font-size:14px; color:#718096;">/ <span id="kpi-secciones">0</span></span></p><span class="subtitle" style="color: #805ad5;">Sectores / Secciones Únicas</span></div>
+            <div class="kpi-card" style="border-color: #38a169;"><h3>Eventos Logísticos</h3><p class="value" id="kpi-eventos">0</p><span class="subtitle" style="color: #38a169;">Macro-Entregas</span></div>
+        </div>
+
+        <div class="card-section">
+            <div class="section-title">
+                <span>Matriz de Despliegue (Sincronizado)</span>
+            </div>
+            <div class="table-responsive" id="exportTable">
+                <table id="mainTable">
+                    <thead>
+                        <tr>
+                            <th class="check-container">Check</th><th>Sector</th><th>Sección</th><th>Colonia</th><th>Pob.</th>
+                            <th>NSE</th><th>Táctica</th><th>Asig.</th><th>Referente</th>
+                            <th>Punto Entrega</th><th>Día</th><th>Horario</th><th>Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card-section">
+            <h2 class="section-title">Inteligencia Segmentada</h2>
+            <div class="segment-grid">
+                <div class="segment-card"><h4>📍 Sección y Colonia</h4><ul class="segment-list" id="segSecCol"></ul></div>
+                <div class="segment-card"><h4>👤 Fuerza de Tarea</h4><ul class="segment-list" id="segRef"></ul></div>
+                <div class="segment-card"><h4>🏢 Sector Operativo</h4><ul class="segment-list" id="segSector"></ul></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SHEET_ID = '1yEqzKftXIx9AyDZurG1AX2oGIfSMmEol_6Z5jSyDCKI';
+        
+        let dbBase = [];
+
+        const sched = {
+            "S1": { 1: {d:"Viernes", h:"15:00-18:00", f:"22-May-2026"}, 2: {d:"Viernes", h:"15:00-18:00", f:"24-Jul-2026"}, 3: {d:"Viernes", h:"15:00-18:00", f:"25-Sep-2026"} },
+            "S2": { 1: {d:"Sábado", h:"10:00-15:00", f:"23-May-2026"}, 2: {d:"Viernes", h:"15:00-18:00", f:"24-Jul-2026"}, 3: {d:"Viernes", h:"15:00-18:00", f:"25-Sep-2026"} },
+            "S3": { 1: {d:"Domingo", h:"10:00-14:00", f:"24-May-2026"}, 2: {d:"Viernes", h:"15:00-18:00", f:"24-Jul-2026"}, 3: {d:"Viernes", h:"15:00-18:00", f:"25-Sep-2026"} },
+            "S4": { 1: {d:"Viernes", h:"15:00-18:00", f:"29-May-2026"}, 2: {d:"Sábado", h:"10:00-15:00", f:"25-Jul-2026"}, 3: {d:"Sábado", h:"10:00-15:00", f:"26-Sep-2026"} },
+            "S5": { 1: {d:"Sábado", h:"10:00-15:00", f:"30-May-2026"}, 2: {d:"Sábado", h:"10:00-15:00", f:"25-Jul-2026"}, 3: {d:"Sábado", h:"10:00-15:00", f:"26-Sep-2026"} },
+            "S6": { 1: {d:"Domingo", h:"10:00-14:00", f:"31-May-2026"}, 2: {d:"Sábado", h:"10:00-15:00", f:"25-Jul-2026"}, 3: {d:"Sábado", h:"10:00-15:00", f:"26-Sep-2026"} },
+            "S7": { 1: {d:"Viernes", h:"15:00-18:00", f:"05-Jun-2026"}, 2: {d:"Sábado", h:"10:00-15:00", f:"25-Jul-2026"}, 3: {d:"Sábado", h:"10:00-15:00", f:"26-Sep-2026"} },
+            "S8": { 1: {d:"Sábado", h:"10:00-15:00", f:"06-Jun-2026"}, 2: {d:"Domingo", h:"10:00-14:00", f:"26-Jul-2026"}, 3: {d:"Domingo", h:"10:00-14:00", f:"27-Sep-2026"} },
+            "S9": { 1: {d:"Domingo", h:"10:00-14:00", f:"07-Jun-2026"}, 2: {d:"Domingo", h:"10:00-14:00", f:"26-Jul-2026"}, 3: {d:"Domingo", h:"10:00-14:00", f:"27-Sep-2026"} },
+            "S10": { 1: {d:"Viernes", h:"15:00-18:00", f:"12-Jun-2026"}, 2: {d:"Domingo", h:"10:00-14:00", f:"26-Jul-2026"}, 3: {d:"Domingo", h:"10:00-14:00", f:"27-Sep-2026"} }
+        };
+
+        const mesesOrden = {"May":4, "Jun":5, "Jul":6, "Ago":7, "Sep":8, "Oct":9};
+        function parseDateForSort(dStr) { let parts = dStr.split('-'); return new Date(parts[2], mesesOrden[parts[1]], parts[0]); }
+
+        function getScheduleKey(sectorStr) {
+            let s = String(sectorStr).toLowerCase();
+            if(s.includes('s1') || (s.includes('centro') && !s.includes('sur'))) return "S1";
+            if(s.includes('s2') || s.includes('centro sur')) return "S2";
+            if(s.includes('s3') || s.includes('norponiente 1')) return "S3";
+            if(s.includes('s4') || s.includes('oriente hab')) return "S4";
+            if(s.includes('s5') || s.includes('surponiente')) return "S5";
+            if(s.includes('s6') || s.includes('hacienda norte')) return "S6";
+            if(s.includes('s7') || s.includes('elena')) return "S7";
+            if(s.includes('s8') || s.includes('norponiente 2')) return "S8";
+            if(s.includes('s9') || s.includes('oriente 2')) return "S9";
+            if(s.includes('s10') || s.includes('nuevos desar')) return "S10";
+            return null;
+        }
+
+        // =========================================================================
+        // EL INTERCEPTOR: CONEXIÓN ROBUSTA PARA EVITAR ERRORES DE CORS Y CALLBACK
+        // =========================================================================
+        window.google = window.google || {};
+        window.google.visualization = window.google.visualization || {};
+        window.google.visualization.Query = window.google.visualization.Query || {};
+        
+        window.google.visualization.Query.setResponse = function(json) {
+            try {
+                if(json.status === 'error') {
+                    throw new Error(json.errors[0].message);
+                }
+                
+                const rows = json.table.rows;
+                let uidCounter = 1;
+                dbBase = []; 
+                
+                rows.forEach(r => {
+                    if(!r || !r.c) return; 
+
+                    const getCellValue = (cell) => {
+                        if (!cell) return '';
+                        if (cell.f !== undefined && cell.f !== null) return String(cell.f).trim();
+                        if (cell.v !== undefined && cell.v !== null) return String(cell.v).trim();
+                        return '';
+                    };
+
+                    let val0Text = getCellValue(r.c[0]).toLowerCase();
+                    let val1Text = getCellValue(r.c[1]).toLowerCase();
+
+                    // Evita cargar los títulos
+                    if (val0Text === 'sector operativo' || val0Text === 'sector' || val0Text === 'check' || val1Text === 'sección' || val1Text === 'seccion') {
+                        return;
+                    }
+
+                    const val = (idx) => getCellValue(r.c[idx]);
+                    
+                    if (val(0) === '' && val(1) === '' && val(2) === '') return;
+
+                    const num = (idx) => {
+                        let valStr = val(idx).replace(/,/g, '');
+                        let parsed = Number(valStr);
+                        return isNaN(parsed) ? 0 : parsed;
+                    };
+                    
+                    let rawSec = val(1);
+                    let secOriginal = rawSec === '' ? 'S/N' : String(rawSec).trim();
+                    let colName = val(2).trim().toUpperCase();
+
+                    // Rescate Inteligente 5454
+                    if (colName.includes('TEPETLIXCO') || colName.includes('TLAZINTLA')) {
+                        secOriginal = '5454';
+                    } else if (secOriginal === '' || secOriginal === 'NULL') {
+                        secOriginal = 'S/N';
+                    }
+                    
+                    let estatusNube = getCellValue(r.c[12]).toUpperCase();
+                    let entregado = (estatusNube === 'SI' || estatusNube === 'ENTREGADO' || estatusNube === 'OK');
+
+                    dbBase.push({
+                        uid: uidCounter++, a: val(0), b: secOriginal, c: val(2), d: num(3), e: val(4),
+                        f: val(5), g: num(6), h: val(7), i: val(8), estatus: entregado
+                    });
+                });
+                
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('app-content').style.display = 'block';
+                poblarFiltros();
+
+            } catch(e) { 
+                console.error("Error procesando datos:", e);
+                document.getElementById('loader').innerHTML = `<h2 style="color:#e74c3c;">❌ Error Estructural</h2><p>El Excel no tiene el formato correcto.</p>`; 
+            }
+        };
+
+        // INYECCIÓN LIMPIA DEL SCRIPT
+        document.addEventListener("DOMContentLoaded", () => {
+            const script = document.createElement('script'); 
+            // Utilizamos la URL limpia sin responseHandler forzado. El Interceptor lo atrapará.
+            script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`; 
+            document.head.appendChild(script);
+
+            // Radar de diagnóstico: Si a los 5 segundos no hay datos, muestra instrucciones.
+            setTimeout(() => {
+                if(dbBase.length === 0) {
+                    document.getElementById('loader').innerHTML = `
+                        <div style="background:#fee2e2; padding:20px; border-radius:8px; border: 2px solid #ef4444; max-width: 500px; margin: 0 auto;">
+                            <h2 style="color:#b91c1c; margin-top:0;">⚠️ Bloqueo de Conexión Detectado</h2>
+                            <p style="color:#7f1d1d; font-size: 14px; text-align:left;">
+                                El sistema no puede extraer los datos de Google Sheets. Esto ocurre porque el archivo no es público.<br><br>
+                                <b>Solución rápida:</b><br>
+                                1. Abre tu archivo Excel en Google Sheets.<br>
+                                2. Haz clic en el botón verde <b>"Compartir"</b> (Arriba a la derecha).<br>
+                                3. En la sección "Acceso general", cámbialo a <b>"Cualquier persona con el enlace"</b>.<br>
+                                4. Asegúrate de que el rol sea <b>"Lector"</b>.<br>
+                                5. Recarga esta página.
+                            </p>
+                        </div>
+                    `;
+                }
+            }, 5000);
+        });
+
+        // =========================================================================
+
+        function poblarFiltros() {
+            const secSet = new Set(), secTorSet = new Set(), estSet = new Set(), refSet = new Set();
+            dbBase.forEach(r => { secSet.add(r.b); secTorSet.add(r.a); estSet.add(r.f); refSet.add(r.h); });
+            const fill = (id, set) => {
+                const sel = document.getElementById(id);
+                Array.from(set).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(v => {
+                    if (v && String(v).trim() !== "") {
+                        const o = document.createElement("option"); o.value = v; o.text = v; sel.add(o);
+                    }
+                });
+            };
+            fill("fSec", secSet); fill("fSector", secTorSet); fill("fEst", estSet); fill("fRef", refSet);
+            actualizarFechasYRenderizar();
+        }
+
+        function actualizarFechasYRenderizar() {
+            const fase = document.getElementById("fFase").value;
+            const fFechaSelect = document.getElementById("fFecha");
+            const valActual = fFechaSelect.value;
+            let fechasUnicas = new Set();
+            
+            let fasesToProcess = fase === "Todas" ? ["1", "2", "3"] : [fase];
+            
+            dbBase.forEach(r => {
+                let schedKey = getScheduleKey(r.a);
+                if (schedKey) {
+                    fasesToProcess.forEach(f => {
+                        if(sched[schedKey] && sched[schedKey][f]) fechasUnicas.add(sched[schedKey][f].f);
+                    });
+                }
+            });
+            
+            fFechaSelect.innerHTML = '<option value="Todas">Todas las Fechas</option>';
+            Array.from(fechasUnicas).sort((a,b) => parseDateForSort(a) - parseDateForSort(b)).forEach(f => {
+                const o = document.createElement("option"); o.value = f; o.text = f; fFechaSelect.add(o);
+            });
+            fFechaSelect.value = Array.from(fechasUnicas).includes(valActual) ? valActual : "Todas";
+            renderDashboard();
+        }
+
+        function resetFiltros() {
+            document.getElementById("fFase").value = "Todas"; 
+            document.getElementById("fSector").value = "Todos"; 
+            document.getElementById("fEst").value = "Todas";
+            document.getElementById("fSec").value = "Todas"; 
+            document.getElementById("fRef").value = "Todos";
+            actualizarFechasYRenderizar();
+        }
+
+        function exportarCSV() {
+            let csv = '\uFEFFSector,Sección,Colonia,Población,NSE,Estrategia,Asignación,Referente,Punto Logístico,Día,Horario,Fecha\n';
+            document.querySelectorAll('#tableBody tr').forEach(row => {
+                let rData = [];
+                let celdas = row.querySelectorAll('td');
+                for(let i=1; i<celdas.length; i++) { rData.push('"' + celdas[i].innerText.replace(/"/g, '""') + '"'); }
+                csv += rData.join(',') + '\n';
+            });
+            const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+            link.download = "Tultepec_Despliegue.csv"; link.click();
+        }
+
+        function getStyleClass(val) {
+            let v = String(val).toUpperCase();
+            if(v === 'MANTENER') return 'badge b-mantener'; 
+            if(v === 'MOVILIZAR') return 'badge b-movilizar'; 
+            if(v === 'PERSUADIR') return 'badge b-persuadir';
+            if(v.includes('ALTA')) return 'nse-alta'; 
+            if(v.includes('MEDIA')) return 'nse-media'; 
+            if(v.includes('BAJA')) return 'nse-baja'; 
+            return '';
+        }
+
+        function calcularAvance() {
+            let metaVisible = 0; let apoyosEntregados = 0;
+            document.querySelectorAll('.chk-entrega').forEach(chk => {
+                let val = parseInt(chk.dataset.apoyos);
+                metaVisible += val;
+                if(chk.checked) apoyosEntregados += val;
+            });
+            let pct = metaVisible > 0 ? ((apoyosEntregados / metaVisible) * 100).toFixed(1) : 0;
+            document.getElementById('progress-fill').style.width = pct + '%';
+            document.getElementById('progress-fill').innerText = pct > 5 ? pct + '%' : '';
+            document.getElementById('progress-text').innerText = `${apoyosEntregados.toLocaleString()} / ${metaVisible.toLocaleString()} Apoyos (${pct}%)`;
+        }
+
+        function renderDashboard() {
+            const fase = document.getElementById("fFase").value;
+            const fSec = document.getElementById("fSec").value; const fSector = document.getElementById("fSector").value;
+            const fEst = document.getElementById("fEst").value; const fRef = document.getElementById("fRef").value;
+            const fFecha = document.getElementById("fFecha").value;
+
+            let fasesToProcess = fase === "Todas" ? ["1", "2", "3"] : [fase];
+            let dbFull = [];
+
+            dbBase.forEach(r => {
+                let schedKey = getScheduleKey(r.a);
+                if (schedKey) {
+                    fasesToProcess.forEach(f => {
+                        if(sched[schedKey] && sched[schedKey][f]) {
+                            const conf = sched[schedKey][f];
+                            dbFull.push({ ...r, j: conf.d, k: conf.h, fecha: conf.f });
+                        }
+                    });
+                } else {
+                    if(fasesToProcess.length === 1 || (fasesToProcess.length === 3 && fSec !== "Todas")) {
+                       dbFull.push({ ...r, j: "Pendiente", k: "Pendiente", fecha: "Sin Asignar" });
+                    }
+                }
+            });
+
+            const dataFiltrada = dbFull.filter(r => {
+                return (fSec === "Todas" || r.b === fSec) && (fSector === "Todos" || r.a === fSector) &&
+                       (fEst === "Todas" || r.f === fEst) && (fRef === "Todos" || r.h === fRef) && (fFecha === "Todas" || r.fecha === fFecha);
+            });
+
+            const tbody = document.getElementById("tableBody");
+            let sumTotal = 0, sumPob = 0;
+            let sumPobUnica = new Set(); 
+            let sectSet = new Set(), eventosSet = new Set();
+            let objFechas = {}; let objRef = {}; let objSectores = {}; let objSecCol = {};
+            let htmlContenido = "";
+
+            dataFiltrada.forEach(r => {
+                sumTotal += r.g; 
+                if(!sumPobUnica.has(r.uid)) { 
+                    sumPob += r.d; 
+                    sumPobUnica.add(r.uid); 
+                } 
+                
+                sectSet.add(r.a); 
+                if(r.fecha !== "Sin Asignar") eventosSet.add(r.i + r.fecha); 
+                
+                if (r.fecha !== "Sin Asignar") {
+                    if(!objFechas[r.fecha]) objFechas[r.fecha] = { dia: r.j, apoyos: 0, puntos: new Set() };
+                    objFechas[r.fecha].apoyos += r.g; 
+                    if(r.i) objFechas[r.fecha].puntos.add(r.i);
+                }
+
+                if(!objRef[r.h]) objRef[r.h] = { apoyos: 0, secs: new Set() };
+                objRef[r.h].apoyos += r.g; objRef[r.h].secs.add(r.b);
+
+                if(!objSectores[r.a]) objSectores[r.a] = { apoyos: 0 };
+                objSectores[r.a].apoyos += r.g;
+
+                let secColKey = r.b === 'S/N' ? r.c : `${r.b} - ${r.c}`; 
+                if(!objSecCol[secColKey]) objSecCol[secColKey] = { apoyos: 0 };
+                objSecCol[secColKey].apoyos += r.g;
+
+                let isChecked = r.estatus ? 'checked' : '';
+
+                htmlContenido += `<tr>
+                    <td data-label="Estatus" class="check-container"><input type="checkbox" class="chk-entrega" data-apoyos="${r.g}" ${isChecked} onchange="calcularAvance()"></td>
+                    <td data-label="Sector" style="font-weight:600; color:#0A192F;">${r.a}</td><td data-label="Sección">${r.b}</td><td data-label="Colonia" class="wrap-text">${r.c}</td>
+                    <td data-label="Población">${r.d.toLocaleString()}</td><td data-label="NSE" class="${getStyleClass(r.e)}">${r.e}</td>
+                    <td data-label="Táctica"><span class="${getStyleClass(r.f)}">${r.f}</span></td><td data-label="Asignación"><span class="asig-val">${r.g}</span></td>
+                    <td data-label="Referente">${r.h}</td><td data-label="Punto Entrega"><span style="font-weight:bold; color:#2b6cb0;">${r.i}</span></td>
+                    <td data-label="Día" style="font-weight:600; ${r.j==='Pendiente'?'color:red;':''}">${r.j}</td><td data-label="Horario">${r.k}</td><td data-label="Fecha" class="date-val">${r.fecha}</td>
+                </tr>`;
+            });
+            tbody.innerHTML = htmlContenido;
+
+            const timeContainer = document.getElementById("timelineContainer");
+            const locList = document.getElementById("locationsList");
+            timeContainer.innerHTML = ""; locList.innerHTML = "";
+
+            const fechasOrdenadas = Object.keys(objFechas).sort((a,b) => parseDateForSort(a) - parseDateForSort(b));
+            
+            if(fechasOrdenadas.length === 0) {
+                timeContainer.innerHTML = "<p style='color:#e74c3c; font-weight:bold;'>Sin programación activa.</p>";
+            } else {
+                fechasOrdenadas.forEach(f => {
+                    timeContainer.innerHTML += `
+                        <div class="timeline-card">
+                            <div class="day">${objFechas[f].dia}</div><div class="date">${f}</div>
+                            <div class="apoyos">${objFechas[f].apoyos} Apoyos</div>
+                        </div>`;
+                });
+                let allPuntos = new Set();
+                fechasOrdenadas.forEach(f => { objFechas[f].puntos.forEach(p => { if(p) allPuntos.add(p); }); });
+                Array.from(allPuntos).sort().forEach(punto => {
+                    locList.innerHTML += `<li class="location-item"><span>📍</span><span>${punto}</span></li>`;
+                });
+            }
+
+            const fillList = (id, obj, labelStr, useSetSize = false) => {
+                const ul = document.getElementById(id); ul.innerHTML = "";
+                Object.keys(obj).sort((a,b) => obj[b].apoyos - obj[a].apoyos).forEach(k => {
+                    let textExtra = useSetSize && obj[k].secs.size ? ` (${obj[k].secs.size} secc)` : '';
+                    ul.innerHTML += `<li class="segment-item"><span class="seg-key">${k}${textExtra}</span> <span class="seg-val">${obj[k].apoyos} ${labelStr}</span></li>`;
+                });
+            };
+            fillList("segSecCol", objSecCol, "unds."); fillList("segRef", objRef, "unds.", true); fillList("segSector", objSectores, "unds.");
+
+            let txtProyeccion = fase === "Todas" ? "Operativo Anual Completo" : `Proyección Etapa ${fase}: ${sumTotal.toLocaleString()} de 1,000`;
+            
+            document.getElementById("kpi-total").innerText = sumTotal.toLocaleString();
+            document.getElementById("kpi-meta").innerText = txtProyeccion;
+            document.getElementById("kpi-poblacion").innerText = sumPob.toLocaleString();
+            document.getElementById("kpi-sectores").innerText = sectSet.size;
+            document.getElementById("kpi-secciones").innerText = sumPobUnica.size; 
+            document.getElementById("kpi-eventos").innerText = eventosSet.size;
+
+            calcularAvance();
+        }
+    </script>
+</body>
+</html>
